@@ -1,0 +1,13 @@
+# Toca Concierge OS
+
+> CRM, propostas em PDF com IA e gestão de clientes para concierges e agentes de viagem de alto padrão.
+
+## Páginas
+
+- [Página principal](https://www.tocaconcierge.app/): funcionalidades, calculadora de ROI, planos e perguntas frequentes.
+- [Privacidade](https://www.tocaconcierge.app/privacidade.html): política de privacidade.
+- [Termos](https://www.tocaconcierge.app/termos.html): termos de uso.
+
+## Contato
+
+- E-mail: hello@tocaconcierge.app
