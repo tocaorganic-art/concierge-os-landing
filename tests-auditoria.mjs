@@ -33,3 +33,14 @@ assert.equal(r.code, 200);
 assert.equal(sentBody.data[0].event_id, 'abc');
 assert.match(sentBody.data[0].user_data.em, /^[0-9a-f]{64}$/);
 console.log('revisao 21/12: ok');
+
+// Revisão 21/12/2026 (2): o checkout Cakto cobra na hora, então o site não promete teste grátis sem cartão
+for (const f of ['index.html','termos.html','privacidade.html']) {
+  const t = fs.readFileSync(f,'utf8');
+  for (const proibido of ['Sem cartão','sem cartão','No credit card','no card','Sin tarjeta','sin tarjeta','trial gratuito','Trial gratuito','free trial','Free trial','prueba gratuita','7 dias grátis','7 days free','7 días gratis','Dias Grátis','7-Day Free','Días Gratis']) {
+    assert(!t.includes(proibido), `${f} ainda promete teste gratis: ${proibido}`);
+  }
+}
+assert(!h.includes('id="testimonials"'), 'depoimentos sem prova de cliente voltaram');
+for (const nome of ['Marina Cavalcanti','James Whitmore','Catalina Reyes']) assert(!h.includes(nome), nome);
+console.log('revisao 21/12 (2): ok');
