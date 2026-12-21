@@ -21,13 +21,20 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Configuracao incompleta no servidor' });
   }
 
+  const ALLOWED_EVENTS = ['PageView', 'ViewContent', 'Lead', 'Contact', 'InitiateCheckout'];
+
   const {
     event_name       = 'PageView',
+    event_id,
     event_time       = Math.floor(Date.now() / 1000),
     event_source_url = 'https://www.tocaconcierge.app',
     user_data        = {},
     custom_data      = {}
   } = req.body || {};
+
+  if (!ALLOWED_EVENTS.includes(event_name)) {
+    return res.status(400).json({ error: 'Evento nao permitido' });
+  }
 
   async function sha256(str) {
     if (!str) return undefined;
@@ -49,6 +56,7 @@ export default async function handler(req, res) {
     data: [{
       event_name,
       event_time,
+      ...(event_id ? { event_id: String(event_id).slice(0, 100) } : {}),
       event_source_url,
       action_source: 'website',
       user_data:    hashedUserData,

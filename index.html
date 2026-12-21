@@ -384,15 +384,23 @@ footer{border-top:1px solid var(--border);padding:36px 48px;display:flex;align-i
     src="https://www.facebook.com/tr?id=973466768729401&ev=PageView&noscript=1"/></noscript>
   <!-- End Meta Pixel Code -->
   <script>
-  async function trackMetaEvent(eventName, userData, customData) {
-    if (typeof fbq !== 'undefined') fbq('track', eventName, customData || {});
+  function metaCookie(name) {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : undefined;
+  }
+  // Envia o mesmo evento pelo Pixel e pela API de Conversões, com o mesmo event_id,
+  // para a Meta contar uma vez só. keepalive deixa o envio terminar mesmo se a página mudar.
+  function trackMetaEvent(eventName, userData, customData) {
+    const eventId = eventName + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+    if (typeof fbq !== 'undefined') fbq('track', eventName, customData || {}, { eventID: eventId });
+    const ud = Object.assign({ fbp: metaCookie('_fbp'), fbc: metaCookie('_fbc') }, userData || {});
     try {
-      await fetch('/api/meta-conversions', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event_name: eventName, event_source_url: window.location.href,
-          user_data: userData || {}, custom_data: customData || {} })
-      });
-    } catch (e) { console.warn('[Meta] Conversions API:', e.message); }
+      return fetch('/api/meta-conversions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ event_name: eventName, event_id: eventId, event_source_url: window.location.href,
+          user_data: ud, custom_data: customData || {} })
+      }).catch(function (e) { console.warn('[Meta] Conversions API:', e.message); });
+    } catch (e) { console.warn('[Meta] Conversions API:', e.message); return Promise.resolve(); }
   }
   </script>
 <script type="application/ld+json">
@@ -442,7 +450,7 @@ footer{border-top:1px solid var(--border);padding:36px 48px;display:flex;align-i
   <p class="hero-sub" data-i18n="hero_sub_html">Descubra a inteligência que redefine a excelência em concierge, uma experiência tão sofisticada quanto o serviço que você entrega.</p>
   <div class="hero-actions">
     <button class="btn-primary" onclick="openModal('pro')" data-i18n="hero_cta1">Comece Sua Jornada de 7 Dias Grátis</button>
-    <a href="https://toca-concierge-site.web.app" class="btn-ghost" data-i18n="hero_cta2">Ver Demo ao Vivo →</a>
+    <a href="#demo" class="btn-ghost" data-i18n="hero_cta2">Ver Demo ao Vivo →</a>
   </div>
   <div class="hero-trust">
     <div class="trust-item"><span class="trust-dot"></span><span data-i18n="trust1">Sem cartão de crédito</span></div>
@@ -718,7 +726,7 @@ footer{border-top:1px solid var(--border);padding:36px 48px;display:flex;align-i
   <p style="font-size:13px;color:var(--text-dim);max-width:480px;margin:0 auto 40px;line-height:1.8;" data-i18n="cta_sub">7 dias grátis, sem cartão. Cancele quando quiser. Suporte humano em português, inglês e espanhol.</p>
   <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
     <button class="btn-primary" onclick="openModal('pro')" data-i18n="cta_btn1">Comece Sua Jornada de 7 Dias Grátis</button>
-    <a href="https://toca-concierge-site.web.app" class="btn-ghost" data-i18n="cta_btn2">Ver Demo →</a>
+    <a href="#demo" class="btn-ghost" data-i18n="cta_btn2">Ver Demo →</a>
   </div>
 </section>
 
@@ -846,8 +854,17 @@ async function submitWaitlist(){
   };
   const checkoutUrl=(CHECKOUT[currentPlan]||CHECKOUT.pro)[cycle];
   const couponCode=document.getElementById('couponInput')?.value.trim().toUpperCase()||'';
-  // Redirecionar direto para checkout Cakto com email pré-preenchido
-  window.location.href=checkoutUrl+'?email='+encodeURIComponent(email)+(discount>0&&couponCode?'&coupon='+encodeURIComponent(couponCode):'');
+  const target=checkoutUrl+'?email='+encodeURIComponent(email)+(discount>0&&couponCode?'&coupon='+encodeURIComponent(couponCode):'');
+  // Medição: InitiateCheckout no Pixel e na API de Conversões antes de sair para o checkout Cakto
+  const planPrice=(PRICES[lang]&&PRICES[lang][currentPlan])?PRICES[lang][currentPlan][isAnnual?1:0]:0;
+  const currencyByLang={pt:'BRL',en:'USD',es:'EUR'};
+  const sent=trackMetaEvent('InitiateCheckout',{em:email},{
+    content_name:currentPlan+'-'+cycle,content_category:'toca-concierge-os',
+    value:Math.round(planPrice*(100-discount))/100,currency:currencyByLang[lang]||'BRL',
+    coupon:discount>0?couponCode:undefined
+  });
+  // Redirecionar para o checkout Cakto com email pré-preenchido, sem esperar mais que 800 ms
+  Promise.race([sent,new Promise(function(r){setTimeout(r,800);})]).then(function(){window.location.href=target;});
 }
 
 // FAQ
