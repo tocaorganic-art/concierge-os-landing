@@ -44,3 +44,8 @@ for (const f of ['index.html','termos.html','privacidade.html']) {
 assert(!h.includes('id="testimonials"'), 'depoimentos sem prova de cliente voltaram');
 for (const nome of ['Marina Cavalcanti','James Whitmore','Catalina Reyes']) assert(!h.includes(nome), nome);
 console.log('revisao 21/12 (2): ok');
+
+// 25/12/2026: vendas pausadas enquanto o sistema não abre
+assert(!/<(button|a)[^>]*openModal/.test(h), 'botao de compra voltou com as vendas pausadas');
+assert(h.includes('const VENDAS_PAUSADAS=true') && (h.match(/if\(VENDAS_PAUSADAS\)return;/g)||[]).length===2);
+console.log('vendas pausadas: ok');
